@@ -1,0 +1,7 @@
+region = "us-east-2"
+frontend_bucket_name = "REPLACE_WITH_GLOBALLY_UNIQUE_NAME"
+api_origin_domain = "example.com"
+github_org = "REPLACE_WITH_GITHUB_ORG"
+github_repo = "oas-final-gala"
+# alert_email = "operator@example.com"
+

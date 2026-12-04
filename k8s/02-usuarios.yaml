@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: usuarios, namespace: canete-prod }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: usuarios } }
+  template:
+    metadata: { labels: { app: usuarios } }
+    spec:
+      serviceAccountName: canete-app
+      containers:
+        - name: usuarios
+          image: 843012954014.dkr.ecr.us-east-2.amazonaws.com/canete-usuarios:latest
+          ports: [{ containerPort: 5000 }]
+          envFrom: [{ configMapRef: { name: canete-config } }, { secretRef: { name: canete-db } }]
+          env: [{ name: DB_SCHEMA, value: usuarios_schema }]
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+          readinessProbe: { httpGet: { path: /health, port: 5000 }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: 5000 }, initialDelaySeconds: 15, periodSeconds: 20 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: usuarios, namespace: canete-prod }
+spec: { type: ClusterIP, selector: { app: usuarios }, ports: [{ port: 5000, targetPort: 5000 }] }
