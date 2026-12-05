@@ -57,9 +57,11 @@ Abre http://localhost:8080. Registra un cliente y crea un pedido; pedidos valida
 docker compose down -v
 ```
 
-## Video (6–8 minutos)
+## Video Demostrativo
 
-[PEGAR_ENLACE_VIDEO_AQUI]
+[Grabación del despliegue en vivo en AWS EKS (us-east-2)](https://drive.google.com/drive/folders/1S4VAbM4MsSqHb1imAB61IMFOQzizhG45)
+
+El video muestra el aprovisionamiento con Terraform, los microservicios desplegados en Kubernetes EKS, la exposición mediante ALB y CloudFront, las pruebas de carga con k6 y la destrucción limpia de los recursos.
 
 ## Primer commit
 
