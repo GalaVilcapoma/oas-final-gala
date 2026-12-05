@@ -1,0 +1,65 @@
+flowchart TB
+    subgraph AWS["AWS · us-east-2 · cuenta 843012954014"]
+        subgraph Edge["Borde público"]
+            CF["Amazon CloudFront"]
+            S3["Bucket Amazon S3\nFrontend estático privado"]
+            ALB["Application Load Balancer\nInternet-facing · Ingress ALB"]
+            CF -->|"sitio / contenido estático"| S3
+            CF -->|"/api/*"| ALB
+        end
+
+        subgraph VPC["VPC · 10.20.0.0/16"]
+            subgraph Publicas["Subredes públicas · 2 AZ"]
+                PubA["Subred pública · AZ A"]
+                PubB["Subred pública · AZ B"]
+                NAT["NAT Gateway único"]
+                PubA --- NAT
+            end
+
+            subgraph Privadas["Subredes privadas · 2 AZ"]
+                PrivA["Subred privada · AZ A"]
+                PrivB["Subred privada · AZ B"]
+                subgraph EKS["Amazon EKS · canete-prod · nodos privados"]
+                    LBC["AWS Load Balancer Controller\nIRSA · kube-system"]
+                    subgraph Namespace["Namespace canete-prod"]
+                        U["usuarios\nDeployment · 2 réplicas"]
+                        P["pedidos\nDeployment · 2 réplicas"]
+                        PAY["pagos\nDeployment · 2 réplicas"]
+                        HPA["HPA pedidos\nCPU objetivo 60% · 2–6 réplicas"]
+                    end
+                end
+                RDS[("Amazon RDS PostgreSQL 16\nprivado · db.t3.micro · 20 GB")]
+                PrivA --- EKS
+                PrivB --- EKS
+                PrivA --- RDS
+                PrivB --- RDS
+            end
+            PrivA -. "salida a Internet" .-> NAT
+            PrivB -. "salida a Internet" .-> NAT
+        end
+
+        ECR["Amazon ECR\ncanete-usuarios · canete-pedidos · canete-pagos"]
+    end
+
+    K6["Pruebas de carga k6\nGET /api/pedidos · 10 VUs · 3 min"]
+    K6 -. "solicitudes HTTP" .-> CF
+    ALB -->|"reglas Ingress /api/usuarios"| U
+    ALB -->|"reglas Ingress /api/pedidos"| P
+    ALB -->|"reglas Ingress /api/pagos"| PAY
+    LBC -. "provisiona y reconcilia" .-> ALB
+    U -->|"lectura/escritura"| RDS
+    P -->|"consulta usuarios; solicita pago"| U
+    P -->|"solicitud de autorización simulada"| PAY
+    P -->|"lectura/escritura"| RDS
+    PAY -->|"lectura/escritura"| RDS
+    ECR -. "imágenes de contenedor" .-> EKS
+    HPA -. "escala Deployment pedidos" .-> P
+
+    classDef edge fill:#e8f3ff,stroke:#286090,color:#123;
+    classDef compute fill:#eaf7ed,stroke:#31834b,color:#123;
+    classDef data fill:#fff4df,stroke:#b7791f,color:#123;
+    classDef test fill:#f3eaff,stroke:#7042a0,color:#123;
+    class CF,S3,ALB edge;
+    class EKS,LBC,U,P,PAY,HPA compute;
+    class RDS,ECR data;
+    class K6 test;
